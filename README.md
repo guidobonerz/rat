@@ -18,6 +18,7 @@ API.
 | Sony SPC700 | `spc700` | little | SNES audio |
 | Zilog Z80 (incl. undocumented) | `z80` | little | Amstrad CPC, ZX81, ZX Spectrum, ColecoVision, MSX, MSX2, TRS-80, C128 |
 | Intel 8080 | `8080` (Intel mnemonics) | little | IMSAI 8080 |
+| Fairchild F8 | `f8` (Fairchild mnemonics) | big | Fairchild Channel F, Saba Videoplay |
 | TI TMS9900 | `tms9900` | big | TI-99/4A |
 | ARM2 | `arm2` (26-bit, Acorn mnemonics) | little | Acorn Archimedes |
 | Motorola 6809 | `6809` | big | Vectrex |
@@ -192,9 +193,10 @@ with `.org`.
 | `msx`, `msx2` | z80 | bin (cartridge ROM), cas (`BLOAD"CAS:",R` file) | `msx.header init` (`AB` cartridge header), `cas name= exec=` |
 | `trs80` | z80 | cas (Level II `SYSTEM` tape), cmd (TRSDOS load module) | `cas name= exec=`, `cmd exec` |
 | `imsai` | 8080 | bin | |
+| `channelf` (`videoplay`) | f8 | bin (cartridge ROM at $0800) | |
 | `ti99` | tms9900 | bin (cartridge ROM at $6000) | `ti99.header "TITLE", start` (cartridge header with one menu entry) |
 | `archimedes` | arm2 | bin | |
-| `apple2`, `apple2e` | 6502, 65c02 | dsk (DOS 3.3 image with the program as a binary file; boot a DOS and `BRUN` it) | `dsk name= volume= type= locked=` |
+| `apple2`, `apple2e` | 6502, 65c02 | dsk (DOS 3.3 image with the program as a binary file; boot a DOS and `BRUN` it, or with `boot=true` the disk boots the program itself: a loader in track 0 reads it through the Disk II boot ROM and jumps to `exec=`) | `dsk name= volume= type= locked= boot= exec=` |
 | `mac` | 68000 | bin | |
 | `coleco` | z80 | bin | `coleco.header start` |
 | `vectrex` | 6809 | bin | `vectrex.header "TITLE"` |
@@ -321,7 +323,7 @@ cargo test --workspace --release
 
 * **Round trips against mimic.** `tests/tests/roundtrip.rs` takes every
   6502, 65C02, 45GS02 (plain, Q, flat and Q+flat), 65816 (all M/X widths),
-  SPC700, 8080, Z80 (all prefix pages) and 6809 opcode (all postbytes),
+  SPC700, 8080, F8, Z80 (all prefix pages) and 6809 opcode (all postbytes),
   every 68000 and TMS9900 opcode word, a third of the 68020 space and
   every ARM2 condition/class/flag combination with a spread of operand
   fields. Each one is disassembled with mimic's disassembler,

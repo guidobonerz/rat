@@ -14,6 +14,14 @@
 //! and length (little endian). Tracks 0–2 are reserved for DOS (the image
 //! holds none: boot a DOS and `BRUN` the file); mimic reads the image in
 //! DOS 3.3 order (`media::a2disk`).
+//!
+//! With `boot` the disk also starts by itself, without DOS: track 0
+//! sector 0 holds a loader (`dos33_boot.rat`) that the Disk II boot ROM
+//! runs. It reads a second copy of the program, stored page by page in
+//! physical sector order from track 0 sector 1 on, through the ROM's own
+//! read loop, steps the head between the tracks and jumps to `exec`.
+//! Those tracks are marked used, so the catalogued copy stays loadable
+//! with `BRUN` from a DOS disk.
 
 use crate::{extent, flatten, Chunk};
 
@@ -30,11 +38,15 @@ pub struct DskOptions {
     /// File type byte (`$04` binary).
     pub file_type: u8,
     pub locked: bool,
+    /// Make the disk boot the program without DOS.
+    pub boot: bool,
+    /// Start address for `boot` (default: the load address).
+    pub exec: Option<u16>,
 }
 
 impl Default for DskOptions {
     fn default() -> Self {
-        DskOptions { name: "PROGRAM".into(), volume: 254, file_type: 0x04, locked: false }
+        DskOptions { name: "PROGRAM".into(), volume: 254, file_type: 0x04, locked: false, boot: false, exec: None }
     }
 }
 
@@ -64,10 +76,69 @@ impl Image {
     }
 }
 
+/// The boot loader (assembled from `dos33_boot.rat`, loaded at $0800);
+/// rat fills in the program's first page, its page count and its start.
+const BOOT_LOADER: [u8; 244] = [
+    0x01, 0xad, 0x99, 0x08, 0xd0, 0x28, 0xee, 0x99, 0x08, 0x8e, 0x9a, 0x08, 0x8a, 0x4a, 0x4a, 0x4a,
+    0x4a, 0x09, 0xc0, 0x8d, 0x98, 0x08, 0xa9, 0x00, 0x85, 0x26, 0xad, 0xf0, 0x08, 0x85, 0x27, 0xa9,
+    0x01, 0x85, 0x3d, 0xad, 0xf1, 0x08, 0xc9, 0x0f, 0x90, 0x1c, 0xa9, 0x0f, 0xb0, 0x18, 0xad, 0xf1,
+    0x08, 0xd0, 0x03, 0x6c, 0xf2, 0x08, 0x20, 0x62, 0x08, 0xa9, 0x00, 0x85, 0x3d, 0xad, 0xf1, 0x08,
+    0xc9, 0x10, 0x90, 0x02, 0xa9, 0x10, 0x8d, 0x9d, 0x08, 0xad, 0xf1, 0x08, 0x38, 0xed, 0x9d, 0x08,
+    0x8d, 0xf1, 0x08, 0xa5, 0x3d, 0x18, 0x6d, 0x9d, 0x08, 0x8d, 0x00, 0x08, 0xae, 0x9a, 0x08, 0x6c,
+    0x97, 0x08, 0xa0, 0x02, 0xad, 0x9b, 0x08, 0x29, 0x03, 0x8d, 0x9c, 0x08, 0xee, 0x9b, 0x08, 0xad,
+    0x9b, 0x08, 0x29, 0x03, 0x0a, 0x0d, 0x9a, 0x08, 0xaa, 0xbd, 0x81, 0xc0, 0xa9, 0x56, 0x20, 0xa8,
+    0xfc, 0xad, 0x9c, 0x08, 0x0a, 0x0d, 0x9a, 0x08, 0xaa, 0xbd, 0x80, 0xc0, 0xa9, 0x56, 0x20, 0xa8,
+    0xfc, 0x88, 0xd0, 0xd0, 0xe6, 0x41, 0x60, 0x5c, 0xc6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x60, 0x01, 0x00, 0x60,
+];
+const BOOT_LOAD: usize = 0xf0;
+const BOOT_PAGES: usize = 0xf1;
+const BOOT_START: usize = 0xf2;
+/// Image sector (within the track) holding physical sector `p`.
+const DOS_ORDER: [usize; SECTORS] = [0, 7, 14, 6, 13, 5, 12, 4, 11, 3, 10, 2, 9, 1, 8, 15];
+
+/// Writes the loader and the boot copy of the program; returns the
+/// number of tracks they take.
+fn write_boot(img: &mut Image, load: u16, data: &[u8], exec: u16) -> Result<usize, String> {
+    let base = load as usize & !0xff;
+    if base < 0x0900 {
+        return Err(format!("a booting disk needs the program at $0900 or above (it starts at ${load:04x}; the boot ROM uses $0200-$03ff, the loader $0800)"));
+    }
+    let mut bytes = vec![0; load as usize - base];
+    bytes.extend_from_slice(data);
+    let pages = bytes.len().div_ceil(SECTOR);
+    if base + pages * SECTOR > 0xc000 {
+        return Err(format!("a booting disk loads up to $bfff; the program ends at ${:04x}", base + bytes.len() - 1));
+    }
+    // track 0: sectors 1-15, then 16 a track
+    let place = |i: usize| if i < 15 { (0, i + 1) } else { (1 + (i - 15) / 16, (i - 15) % 16) };
+    let tracks = place(pages - 1).0 + 1;
+    if tracks > VTOC_TRACK {
+        return Err("the program is too big for a booting disk".into());
+    }
+    let mut loader = BOOT_LOADER;
+    loader[BOOT_LOAD] = (base >> 8) as u8;
+    loader[BOOT_PAGES] = pages as u8;
+    loader[BOOT_START..BOOT_START + 2].copy_from_slice(&exec.to_le_bytes());
+    img.sector(0, DOS_ORDER[0])[..loader.len()].copy_from_slice(&loader);
+    for i in 0..pages {
+        let (t, p) = place(i);
+        let part = &bytes[i * SECTOR..((i + 1) * SECTOR).min(bytes.len())];
+        img.sector(t, DOS_ORDER[p])[..part.len()].copy_from_slice(part);
+    }
+    Ok(tracks)
+}
+
 /// A DOS 3.3 image holding `data` as a binary file loading at `load`.
 pub fn dsk_binary(load: u16, data: &[u8], o: &DskOptions) -> Result<Vec<u8>, String> {
     let mut img = Image { data: vec![0; TRACKS * SECTORS * SECTOR], free: [[true; SECTORS]; TRACKS] };
-    for t in 0..3 {
+    let reserved = if o.boot { write_boot(&mut img, load, data, o.exec.unwrap_or(load))?.max(3) } else { 3 };
+    for t in 0..reserved {
         img.free[t] = [false; SECTORS];
     }
     img.free[VTOC_TRACK] = [false; SECTORS];
@@ -159,6 +230,24 @@ pub fn dsk(chunks: &[Chunk], fill: u8, o: &DskOptions) -> Result<Vec<u8>, String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn booting_disk() {
+        let data: Vec<u8> = (0..5000).map(|i| i as u8).collect();
+        let o = DskOptions { boot: true, exec: Some(0x6003), ..Default::default() };
+        let img = dsk_binary(0x6000, &data, &o).unwrap();
+        let sec = |t: usize, s: usize| &img[(t * 16 + s) * 256..(t * 16 + s + 1) * 256];
+        let boot = sec(0, 0);
+        assert_eq!(boot[0], 1, "the ROM reads sector 0 only");
+        assert_eq!((boot[BOOT_LOAD], boot[BOOT_PAGES], boot[BOOT_START], boot[BOOT_START + 1]), (0x60, 20, 0x03, 0x60));
+        // page 0 on physical sector 1, page 15 on track 1 physical 0
+        assert_eq!(sec(0, DOS_ORDER[1])[..4], data[..4]);
+        assert_eq!(sec(1, DOS_ORDER[0])[..4], data[15 * 256..15 * 256 + 4]);
+        assert_eq!(sec(1, DOS_ORDER[4])[0], data[19 * 256]);
+        let vtoc = sec(17, 0);
+        assert_eq!(&vtoc[0x38 + 4..0x3c + 4], &[0, 0, 0, 0], "boot tracks used");
+        assert!(dsk_binary(0x0803, &data, &o).is_err(), "below $0900");
+    }
 
     #[test]
     fn catalog_and_vtoc() {

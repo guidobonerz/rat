@@ -105,7 +105,7 @@ const SPECTRUM_DIRS: &[DirSpec] = &[
     DirSpec { name: "tap", args: "name=, exec=, loader=", description: "TAP output: name of the CODE block; with exec= (or loader=true) a BASIC loader `CLEAR/LOAD \"\" CODE/RANDOMIZE USR exec` goes first" },
     DirSpec { name: "sna", args: "exec=, sp=, border=, im=, ei=", description: "SNA output: entry point (default: lowest address), stack, border colour, interrupt mode" },
 ];
-const APPLE2_DIRS: &[DirSpec] = &[DirSpec { name: "dsk", args: "name=, volume=, type=, locked=", description: "DSK output: catalog name, volume number (254), DOS file type byte ($04 binary)" }];
+const APPLE2_DIRS: &[DirSpec] = &[DirSpec { name: "dsk", args: "name=, volume=, type=, locked=, boot=, exec=", description: "DSK output: catalog name, volume number (254), DOS file type byte ($04 binary); boot=true makes the disk start the program without DOS (from exec=, default its first byte)" }];
 const BBC_DIRS: &[DirSpec] = &[DirSpec { name: "ssd", args: "name=, exec=, title=, boot=", description: "SSD output: DFS file name, execution address, disc title; boot=true names the file !BOOT and sets *OPT 4,2 (Shift+BREAK runs it)" }];
 const MSX_DIRS: &[DirSpec] = &[
     DirSpec { name: "header", args: "init", description: "cartridge header (`AB`, INIT address, 12 zero bytes)" },
@@ -478,6 +478,21 @@ platforms![
         cpu: "8080",
         formats: &[Format::Bin],
         default_org: Some(0x0100),
+        basic_start: None,
+        encoding: "ascii",
+        directives: NONE,
+        functions: &[],
+        prelude: None,
+    },
+    // Cartridges ("Videocarts") from $0800: the BIOS starts one whose first
+    // byte is $55 at $0802.
+    Platform {
+        id: "channelf",
+        aliases: &["videoplay", "saba", "sabavideoplay", "fairchild", "ves"],
+        name: "Fairchild Channel F / Saba Videoplay",
+        cpu: "f8",
+        formats: &[Format::Bin],
+        default_org: Some(0x0800),
         basic_start: None,
         encoding: "ascii",
         directives: NONE,

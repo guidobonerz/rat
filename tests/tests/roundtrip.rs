@@ -321,6 +321,27 @@ fn i8080_all_opcodes() {
     rep.finish("8080");
 }
 
+// --------------------------------------------------------------- F8
+
+#[test]
+fn f8_all_opcodes() {
+    let cpu = cpu_f8::F8::new();
+    let dis = |b: &[u8]| {
+        let mut bus = emu_core::testing::FlatBus::new(16);
+        bus.load(ORG, b);
+        cpu.disassemble(&bus, ORG).to_string()
+    };
+    let mut rep = Report::new();
+    for op in 0..=255u8 {
+        let text = dis(&[op, 0x34, 0x12]);
+        if text.starts_with('?') {
+            continue; // no instruction
+        }
+        rep.check(&format!("${op:02x}"), &text, "", "f8", dis);
+    }
+    rep.finish("f8");
+}
+
 // ---------------------------------------------------------- TMS9900
 
 #[test]

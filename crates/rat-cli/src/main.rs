@@ -9,7 +9,7 @@ use rat_asm::{FsVfs, Options};
 use rat_core::{Dialect, Severity};
 
 #[derive(Parser)]
-#[command(name = "rat", version, about = "rat assembles words: ACME, KickAssembler and rat syntax for 6502/6510/2A03/6507, 65C02, 45GS02, 65816, SPC700, Z80, 8080, 6809, 68000/68020, TMS9900, ARM2")]
+#[command(name = "rat", version, about = "rat assembles words: ACME, KickAssembler and rat syntax for 6502/6510/2A03/6507, 65C02, 45GS02, 65816, SPC700, Z80, 8080, F8, 6809, 68000/68020, TMS9900, ARM2")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

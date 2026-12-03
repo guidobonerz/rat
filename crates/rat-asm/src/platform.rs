@@ -215,6 +215,8 @@ pub(crate) fn directive(e: &mut Engine<'_>, plat: &'static Platform, name: &str,
                 o.file_type = t as u8;
             }
             o.locked = e.arg_bool(args, "locked", 3);
+            o.boot = e.arg_bool(args, "boot", 4);
+            o.exec = e.arg_int(args, "exec", 5).map(|v| v as u16);
             e.plat.dsk = Some(o);
         }
         ("bbc" | "bbcmaster", "ssd") => {

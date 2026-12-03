@@ -148,6 +148,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
+name = "basic-dialects"
+version = "0.1.0"
+dependencies = [
+ "mimic-core",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -196,21 +203,21 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 name = "chips-acorn"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "chips-amstrad"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "chips-sinclair"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
@@ -281,70 +288,77 @@ checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 name = "cpu-45gs02"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-6502"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-65816"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-6809"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-8080"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-arm"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
+]
+
+[[package]]
+name = "cpu-f8"
+version = "0.1.0"
+dependencies = [
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-m68k"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-spc700"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-tms9900"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
 name = "cpu-z80"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
@@ -389,7 +403,7 @@ dependencies = [
 name = "devices-input"
 version = "0.1.0"
 dependencies = [
- "emu-core",
+ "mimic-core",
 ]
 
 [[package]]
@@ -420,13 +434,9 @@ version = "0.1.0"
 dependencies = [
  "chips-amstrad",
  "cpu-6502",
- "emu-core",
  "media",
+ "mimic-core",
 ]
-
-[[package]]
-name = "emu-core"
-version = "0.1.0"
 
 [[package]]
 name = "encoding_rs"
@@ -778,14 +788,15 @@ checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 name = "machine-spectrum"
 version = "0.1.0"
 dependencies = [
+ "basic-dialects",
  "chips-acorn",
  "chips-amstrad",
  "chips-sinclair",
  "cpu-z80",
  "devices-input",
  "drives-other",
- "emu-core",
  "media",
+ "mimic-core",
 ]
 
 [[package]]
@@ -798,8 +809,8 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 name = "media"
 version = "0.1.0"
 dependencies = [
- "emu-core",
  "flate2",
+ "mimic-core",
 ]
 
 [[package]]
@@ -823,6 +834,10 @@ dependencies = [
  "mime",
  "unicase",
 ]
+
+[[package]]
+name = "mimic-core"
+version = "0.1.0"
 
 [[package]]
 name = "miniz_oxide"
@@ -1063,13 +1078,14 @@ dependencies = [
  "cpu-6809",
  "cpu-8080",
  "cpu-arm",
+ "cpu-f8",
  "cpu-m68k",
  "cpu-spc700",
  "cpu-tms9900",
  "cpu-z80",
- "emu-core",
  "machine-spectrum",
  "media",
+ "mimic-core",
  "rat-asm",
  "rat-core",
 ]

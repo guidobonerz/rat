@@ -96,6 +96,11 @@ fn i8080() {
 }
 
 #[test]
+fn f8() {
+    check("f8", (0..=255u8).map(|o| vec![o, 0x34, 0x12]), "", false);
+}
+
+#[test]
 fn tms9900() {
     let cases = (0..=0xffffu32).step_by(3).map(|op| vec![(op >> 8) as u8, op as u8, 0x12, 0x34, 0x56, 0x78]);
     check("tms9900", cases, "", false);

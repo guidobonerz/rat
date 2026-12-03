@@ -11,7 +11,7 @@ workspace = true
 [dev-dependencies]
 rat-asm.workspace = true
 rat-core.workspace = true
-emu-core = { path = "../../mimic/crates/emu-core" }
+emu-core = { package = "mimic-core", path = "../../mimic/crates/mimic-core" }
 cpu-6502 = { path = "../../mimic/crates/cpu-6502" }
 cpu-65816 = { path = "../../mimic/crates/cpu-65816" }
 cpu-spc700 = { path = "../../mimic/crates/cpu-spc700" }
@@ -19,6 +19,7 @@ cpu-z80 = { path = "../../mimic/crates/cpu-z80" }
 cpu-6809 = { path = "../../mimic/crates/cpu-6809" }
 cpu-m68k = { path = "../../mimic/crates/cpu-m68k" }
 cpu-8080 = { path = "../../mimic/crates/cpu-8080" }
+cpu-f8 = { path = "../../mimic/crates/cpu-f8" }
 cpu-tms9900 = { path = "../../mimic/crates/cpu-tms9900" }
 cpu-45gs02 = { path = "../../mimic/crates/cpu-45gs02" }
 cpu-arm = { path = "../../mimic/crates/cpu-arm" }

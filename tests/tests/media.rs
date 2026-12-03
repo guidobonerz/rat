@@ -77,6 +77,12 @@ fn new_platforms_pick_their_cpu_and_format() {
  mvi a,$2a
  hlt
 ", "bin", &[0x3e, 0x2a, 0x76][..]),
+        (".platform videoplay
+ .byte $55, $2b
+ dci $1234
+ lr a,hu
+ br *
+", "bin", &[0x55, 0x2b, 0x2a, 0x12, 0x34, 0x4a, 0x90, 0xff]),
         (".platform ti99
  li r1,$1234
  rt

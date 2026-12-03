@@ -116,7 +116,7 @@ written. Use `.for i in a..b`, or `.while` with `.eval`.
 
 | Directive | |
 |---|---|
-| `.cpu 6502\|6502ni\|6510\|2a03\|6507\|65c02\|45gs02\|65816\|spc700\|z80\|8080\|6809\|68000\|68020\|tms9900\|arm2` | change the CPU |
+| `.cpu 6502\|6502ni\|6510\|2a03\|6507\|65c02\|45gs02\|65816\|spc700\|z80\|8080\|f8\|6809\|68000\|68020\|tms9900\|arm2` | change the CPU |
 | `.platform name [{ … }]` | change the platform; also selects its CPU |
 | `.a8 .a16 .i8 .i16` | 65816 register widths |
 | `.setdp page` | 6809 direct page; 65816 assumed D register |
@@ -142,6 +142,7 @@ Operands always use the CPU's native syntax.
 | SPC700 | `mov a,!abs+x`, `mov a,[dp+x]`, `mov a,[dp]+y`, `mov (x)+,a`, `set1 dp.3`, `mov1 c,abs.5`, `bbs dp.2,label`, `mov dst,src` |
 | Z80 | `ld a,(ix+5)`, `ld (iy-2),$12`, `res 3,(ix+1),b`, `out (c),0`, `ex af,af'`, `ixh`/`ixl`, `sll` |
 | 8080 | `mvi a,$2a`, `lxi h,table`, `mov m,a`, `push psw`, `jnz loop`, `rst 7`, `in $ff` |
+| F8 | `li $2a`, `lr a,3`, `lr hu,a`, `lr a,s` (`s`, `i`, `d`: the register at ISAR), `lisu 2`, `dci table`, `lm`, `pi sub`, `outs 5`, `bnz loop`, `bt 4,loop`, `sl 4` |
 | TMS9900 | `li r1,$1234`, `mov *r1+,@$8c00`, `movb @table(r2),r3`, `ai r1,2`, `sla r3,4`, `jne loop`, `blwp @vector`, `rt` (numbers in rat syntax: `$8c00`, not `>8C00`) |
 | ARM2 | `addeqs r0,r1,r2,lsl #2`, `ldrb r0,[r1],#1`, `ldr r0,[r1,-r2]!`, `stmfd r13!,{r0-r3,r14}`, `ldmfd sp!,{pc}^`, `teqp pc,#0`, `bl label`, `swi $11`, `adr r0,label`, `ldr r0,label`; an immediate that does not encode is tried as MVN/BIC/SUB/CMN |
 | 6809 | `lda <$20` (direct), `lda >$1234` (extended), `ldd ,x++`, `lda [,y]`, `leax 10,x`, `ldy label,pcr`, `pshs a,b,x` |

@@ -1,0 +1,90 @@
+; Apple II boot loader for rat's self-booting .dsk (track 0, sector 0).
+; The Disk II boot ROM loads this sector to $0800 and jumps to $0801 with
+; X = slot * 16; $0800 tells it how many sectors of track 0 to read before
+; it jumps to $0801 again. The loader reads the program, one track after
+; the other in physical sector order, by setting the ROM's sector ($3d),
+; track ($41), count ($0800) and address ($26/$27) and re-entering its
+; read loop at $Cn5C; between the tracks it steps the head itself.
+.cpu 6502
+.org $0800
+        .byte 1                 ; the ROM reads sector 0 only, then $0801
+entry:  lda state
+        bne next
+        inc state
+        stx slot
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        ora #$c0
+        sta rom+1               ; $Cn5C: the ROM's read loop
+        lda #0
+        sta $26
+        lda load
+        sta $27
+        lda #1                  ; track 0: sectors 1-15
+        sta $3d
+        lda remain
+        cmp #15
+        bcc track
+        lda #15
+        bcs track
+next:   lda remain
+        bne more
+        jmp (start)
+more:   jsr seek
+        lda #0
+        sta $3d
+        lda remain
+        cmp #16
+        bcc track
+        lda #16
+; A sectors from sector $3d of this track
+track:  sta count
+        lda remain
+        sec
+        sbc count
+        sta remain
+        lda $3d
+        clc
+        adc count
+        sta $0800
+        ldx slot
+        jmp (rom)
+; one track inwards: two half tracks, each the next phase on, the last off
+seek:   ldy #2
+@half:  lda ht
+        and #3
+        sta old
+        inc ht
+        lda ht
+        and #3
+        asl
+        ora slot
+        tax
+        lda $c081,x
+        lda #$56
+        jsr $fca8
+        lda old
+        asl
+        ora slot
+        tax
+        lda $c080,x
+        lda #$56
+        jsr $fca8
+        dey
+        bne @half
+        inc $41                 ; the track the ROM expects
+        rts
+rom:    .word $c65c
+state:  .byte 0
+slot:   .byte 0
+ht:     .byte 0
+old:    .byte 0
+count:  .byte 0
+.org $08f0
+; filled in by rat
+load:   .byte $60               ; first page of the program
+remain: .byte 1                 ; its pages
+start:  .word $6000             ; where it starts

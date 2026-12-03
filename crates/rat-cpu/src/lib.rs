@@ -1,7 +1,7 @@
 //! CPU backends: instruction encoders and disassemblers.
 //!
 //! Every backend parses its own native operand syntax from tokens (Zilog
-//! for Z80, Intel for the 8080, Motorola for 6809/68k, Sony for SPC700,
+//! for Z80, Intel for the 8080, Fairchild for the F8, Motorola for 6809/68k, Sony for SPC700,
 //! MOS for the 65xx, TI for the TMS9900, Acorn for ARM), so
 //! the same CPU works under every source dialect. Expressions inside an
 //! operand are parsed and evaluated by the assembler through
@@ -14,6 +14,7 @@
 use rat_core::{Endian, Tok, Token};
 
 pub mod arm;
+pub mod f8;
 pub mod i8080;
 pub mod m45gs02;
 pub mod m6809;
@@ -145,6 +146,7 @@ cpus! {
     "spc700" => spc700::Spc700::new(),
     "z80" => z80::Z80::new(),
     "8080" => i8080::I8080::new(),
+    "f8" => f8::F8::new(),
     "6809" => m6809::M6809::new(),
     "68000" => m68k::M68k::new(false),
     "68020" => m68k::M68k::new(true),
@@ -171,6 +173,7 @@ fn canonical(name: &str) -> Option<&'static str> {
         "68000" | "68k" | "m68k" | "mc68000" | "68010" => "68000",
         "68020" | "68ec020" | "mc68020" | "020" => "68020",
         "8080" | "i8080" | "8080a" | "intel8080" => "8080",
+        "f8" | "3850" | "f3850" | "mk3850" | "fairchildf8" => "f8",
         "tms9900" | "9900" | "tms9900a" => "tms9900",
         "arm2" | "arm" | "arm26" | "arm3" | "arm250" => "arm2",
         _ => return None,
